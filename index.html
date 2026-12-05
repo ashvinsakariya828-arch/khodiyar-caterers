@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>શ્રી ૧! જય ખોડિયાર કેટરર્સ</title>  
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- ડાયરેક્ટ PDF ડાઉનલોડ માટેની લાયબ્રેરી -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800;900&display=swap');
+        body {
+            font-family: 'Noto Sans Gujarati', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* કેલેન્ડર તારીખ બોક્સ સ્ટાઇલ */
+        .cal-cell {
+            min-height: 85px;
+            transition: all 0.15s ease-in-out;
+        }
+        .cal-cell:hover {
+            transform: scale(1.02);
+            cursor: pointer;
+        }
+
+        /* ખાલી - ઉપલબ્ધ (Dark Green) */
+        .date-available {
+            background-color: #f0fdf4;
+            border: 2px solid #16a34a;
+            color: #14532d;
+            font-weight: 800;
+        }
+
+        /* બપોરે બુક (Dark Orange) */
+        .date-afternoon {
+            background-color: #fff7ed;
+            border: 2.5px solid #ea580c;
+            color: #7c2d12;
+            font-weight: 900;
+        }
+
+        /* સાંજે બુક (Solid Bold Red) */
+        .date-evening {
+            background-color: #fef2f2;
+            border: 2.5px solid #dc2626;
+            color: #7f1d1d;
+            font-weight: 900;
+        }
+
+        /* બંને બુક (Royal Purple) */
+        .date-both {
+            background-color: #faf5ff;
+            border: 2.5px solid #7e22ce;
+            color: #581c87;
+            font-weight: 900;
+        }
+
+        .date-selected {
+            outline: 3px solid #2563eb !important;
+            box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+        }
+
+        /* A4 સાઇઝ પ્રિન્ટિંગ ફિક્સ */
+        @media print { 
+            body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            /* બાય ડિફોલ્ટ ત્રણેય પ્રિન્ટ ટેમ્પલેટ છુપાયેલા રહેશે */
+            #printArea, #expenseVoucherPrint, #plReportPrint {
+                display: none !important;
+            }
+            /* જ્યારે જે પ્રિન્ટ કરવી હોય તે જ દેખાશે */
+            body.printing-bill #printArea {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 auto;
+                padding: 10px;
+                visibility: visible !important;
+            }
+            body.printing-voucher #expenseVoucherPrint {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 auto;
+                padding: 10px;
+                visibility: visible !important;
+            }
+            body.printing-pl #plReportPrint {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 auto;
+                padding: 10px;
+                visibility: visible !important;
+            }
+        }
+    </style>
+</head>
+<body class="p-2 md:p-6 text-gray-800">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- હેડર -->
+        <header class="bg-red-700 text-white p-4 md:p-5 rounded-2xl shadow-lg mb-4 flex flex-col md:flex-row justify-between items-center no-print">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black tracking-wide flex items-center">
+                    <i class="fa-solid fa-utensils mr-3"></i> જય ખોડિયાર કેટરર્સ
+                </h1>
+                <p class="text-red-100 text-xs md:text-sm mt-1 font-bold">
+                    <i class="fa-solid fa-location-dot mr-1"></i> અમરોલી છાપરાભાઠા રોડ, સીતારામ વાડી, અમરોલી, સુરત.
+                </p>
+            </div>
+            <div class="mt-3 md:mt-0 flex flex-wrap gap-2 items-center">
+                <a href="tel:9909345322" class="bg-white text-red-700 hover:bg-red-50 text-xs md:text-sm px-3 py-2 rounded-xl font-black shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-phone"></i> મો. 9909345322
+                </a>
+                <button onclick="exportData()" title="તમામ ડેટા બેકઅપ ડાઉનલોડ કરો" class="bg-red-800 hover:bg-red-900 text-white text-xs px-3 py-2 rounded-xl font-bold shadow flex items-center gap-1">
+                    <i class="fa-solid fa-download"></i> બેકઅપ
+                </button>
+                <button onclick="openExpenseModal()" title="ખર્ચ નોંધણી અને નફો-નુકસાન હિસાબ" class="bg-amber-500 hover:bg-amber-600 text-gray-900 text-xs px-3 py-2 rounded-xl font-black shadow flex items-center gap-1">
+                    <i class="fa-solid fa-wallet"></i> ખર્ચ & નફો-નુકસાન
+                </button>
+                <button onclick="exportCSV()" title="માસિક/વાર્ષિક Excel (CSV) રિપોર્ટ ડાઉનલોડ કરો" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs px-3 py-2 rounded-xl font-bold shadow flex items-center gap-1">
+                    <i class="fa-solid fa-file-excel"></i> Excel રિપોર્ટ
+                </button>
+                <label class="bg-red-800 hover:bg-red-900 text-white text-xs px-3 py-2 rounded-xl font-bold shadow flex items-center gap-1 cursor-pointer">
+                
+                    <i class="fa-solid fa-upload"></i> રીસ્ટોર
+                    <input type="file" id="restoreFile" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </header>
+
+        <!-- સર્ચ બાર અને મહિનાનો સારાંશ -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 no-print">
+            <div class="md:col-span-1 bg-white p-2.5 rounded-xl border flex items-center gap-2 shadow-sm">
+                <i class="fa-solid fa-magnifying-glass text-gray-400 ml-1"></i>
+                <input type="text" id="searchInput" oninput="searchOrders()" placeholder="પાર્ટીનું નામ કે મોબાઈલ શોધો..." class="w-full text-xs font-bold outline-none">
+            </div>
+            <div class="md:col-span-2 bg-white p-2.5 rounded-xl border flex justify-around items-center text-xs font-bold shadow-sm">
+                <div>મહિનાના કુલ ઓર્ડર: <span id="mCount" class="text-red-600 font-black">0</span></div>
+                <div>કુલ કામ: <span id="mTotal" class="text-green-700 font-black">₹0</span></div>
+                <div>કુલ બાકી રકમ: <span id="mBalance" class="text-orange-600 font-black">₹0</span></div>
+            </div>
+        </div>
+
+        <!-- મુખ્ય વિભાગ: કેલેન્ડર અને ફોર્મ -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+            
+            <!-- ડાબો ભાગ: કેલેન્ડર ગ્રીડ (૭ કોલમ) -->
+            <div class="lg:col-span-7 bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200">
+                
+                <!-- મહિનો અને વર્ષ સિલેક્ટર સાથે Prev/Next બટન -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-gray-50 p-2.5 rounded-xl border">
+                    <div class="flex items-center gap-1">
+                        <button onclick="changeMonth(-1)" class="p-1.5 px-2 bg-white border rounded-lg hover:bg-gray-100 text-gray-700 font-bold text-xs" title="પાછલો મહિનો">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <select id="calMonth" onchange="generateCalendar()" class="border font-bold rounded-lg px-2 py-1.5 focus:border-red-600 text-xs md:text-sm bg-white">
+                            <option value="0">જાન્યુઆરી (01)</option>
+                            <option value="1">ફેબ્રુઆરી (02)</option>
+                            <option value="2">માર્ચ (03)</option>
+                            <option value="3">એપ્રિલ (04)</option>
+                            <option value="4">મે (05)</option>
+                            <option value="5">જૂન (06)</option>
+                            <option value="6">જુલાઈ (07)</option>
+                            <option value="7">ઓગસ્ટ (08)</option>
+                            <option value="8">સપ્ટેમ્બર (09)</option>
+                            <option value="9">ઓક્ટોબર (10)</option>
+                            <option value="10">નવેમ્બર (11)</option>
+                            <option value="11">ડિસેમ્બર (12)</option>
+                        </select>
+                        <button onclick="changeMonth(1)" class="p-1.5 px-2 bg-white border rounded-lg hover:bg-gray-100 text-gray-700 font-bold text-xs" title="આગલો મહિનો">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <select id="calYear" onchange="generateCalendar()" class="border font-bold rounded-lg px-2 py-1.5 focus:border-red-600 text-xs md:text-sm bg-white">
+                        </select>
+                        <button onclick="goToToday()" class="bg-gray-800 hover:bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                            આજ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- કલર સૂચિ (સુધારેલી) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3 text-[11px] text-center font-bold">
+                    <div class="p-1 rounded bg-green-50 text-green-800 border border-green-600">લીલો: ઉપલબ્ધ</div>
+                    <div class="p-1 rounded bg-orange-50 text-orange-800 border border-orange-500">ઓરેન્જ: બપોરે બુક</div>
+                    <div class="p-1 rounded bg-red-50 text-red-800 border border-red-500">લાલ: સાંજે બુક</div>
+                    <div class="p-1 rounded bg-purple-50 text-purple-900 border border-purple-600">પર્પલ: બંને બુક</div>
+                </div>
+
+                <!-- કેલેન્ડર વાર હેડર -->
+                <div class="grid grid-cols-7 gap-1 text-center font-black text-xs md:text-sm text-gray-700 mb-1 bg-gray-100 py-1.5 rounded-lg">
+                    <div class="text-red-600">રવિ</div>
+                    <div>સોમ</div>
+                    <div>મંગળ</div>
+                    <div>બુધ</div>
+                    <div>ગુરુ</div>
+                    <div>શુક્ર</div>
+                    <div>શનિ</div>
+                </div>
+
+                <!-- કેલેન્ડર દિવસો ગ્રીડ -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+                <!-- પસંદ કરેલી તારીખના ઓર્ડરોની યાદી -->
+                <div class="mt-5 border-t pt-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-black text-base md:text-lg text-gray-900" id="selectedDateTitle">
+                            તારીખ પસંદ કરો...
+                        </h3>
+                        <span id="dayTotalBadge" class="text-xs bg-gray-100 font-bold px-2 py-1 rounded">0 ઓર્ડર</span>
+                    </div>
+
+                    <div id="dateBookingsList" class="space-y-3">
+                        <p class="text-gray-400 text-sm">કેલેન્ડરમાં કોઈપણ તારીખ પર ક્લિક કરો જેથી તે તારીખના તમામ ઓર્ડર દેખાશે.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- જમણો ભાગ: બુકિંગ ફોર્મ (૫ કોલમ) -->
+            <div class="lg:col-span-5 bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex justify-between items-center border-b pb-2 mb-3">
+                    <h2 class="text-lg md:text-xl font-black text-gray-800" id="formHeading">
+                        <i class="fa-solid fa-file-circle-plus text-red-600 mr-1"></i> નવો ઓર્ડર ઉમેરો
+                    </h2>
+                    <button id="cancelEditBtn" onclick="resetForm()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs px-2 py-1 rounded font-bold">
+                        રદ કરો
+                    </button>
+                </div>
+
+                <form id="cateringForm" onsubmit="handleFormSubmit(event)" class="space-y-3">
+                    <input type="hidden" id="editBookingId" value="">
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">તારીખ *</label>
+                            <input type="date" id="formDate" required onchange="onDateInputChange()" class="w-full border-2 border-gray-300 p-2 rounded-lg font-bold focus:border-red-600 outline-none text-xs md:text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">સમયગાળો *</label>
+                            <select id="formTime" required class="w-full border-2 border-gray-300 p-2 rounded-lg font-bold focus:border-red-600 outline-none text-xs md:text-sm">
+                                <option value="બપોરે">બપોરે (Lunch)</option>
+                                <option value="સાંજે">સાંજે (Dinner)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">પાર્ટીનું પૂરું નામ *</label>
+                        <input type="text" id="formName" placeholder="દા.ત. રમેશભાઈ પટેલ" required class="w-full border p-2 rounded-lg text-xs md:text-sm focus:border-red-500 outline-none font-bold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">મોબાઈલ નંબર *</label>
+                        <input type="tel" id="formMobile" placeholder="૧૦ આંકડાનો મોબાઈલ" maxlength="10" required class="w-full border p-2 rounded-lg text-xs md:text-sm focus:border-red-500 outline-none font-bold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">કાર્યક્રમ સ્થળ / સરનામું *</label>
+                        <textarea id="formAddress" rows="2" placeholder="સ્થળ અને સરનામું લખો..." required class="w-full border p-2 rounded-lg text-xs md:text-sm focus:border-red-500 outline-none"></textarea>
+                    </div>
+
+                    <!-- પીરસવા સાથે ચેકબોક્સ -->
+                    <div class="bg-blue-50 border border-blue-200 p-2 rounded-lg flex items-center justify-between">
+                        <label class="text-xs font-black text-blue-900 cursor-pointer flex items-center gap-2">
+                            <input type="checkbox" id="formServing" onchange="toggleServingText()" class="w-4 h-4 text-red-600 rounded cursor-pointer">
+                            <span>પીરસવા સાથે (સર્વિસ સામેલ):</span>
+                        </label>
+                        <span id="servingStatusBadge" class="text-[11px] font-bold bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">ના</span>
+                    </div>
+
+                    <!-- મેનુ આઈટમ સેક્શન -->
+                    <div class="bg-purple-50 p-2.5 rounded-xl border border-purple-200 space-y-2">
+                        <label class="block text-xs font-black text-purple-900">મેનુ વિગત (વાનગી ઉમેરો):</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="menuItemInput" placeholder="વાનગી દા.ત. રબડી, પૂરી..." class="w-full border p-1.5 rounded-lg text-xs md:text-sm outline-none bg-white font-bold">
+                            <button type="button" onclick="addMenuItem()" class="bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">
+                                <i class="fa-solid fa-plus mr-1"></i> ઉમેરો
+                            </button>
+                        </div>
+                        <div id="menuTagsContainer" class="flex flex-wrap gap-1 pt-1 min-h-[26px]">
+                            <span class="text-xs text-gray-400 italic">કોઈ વાનગી ઉમેરેલી નથી.</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 bg-gray-50 p-2 rounded-lg border">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">માણસો (જમણવાર) *</label>
+                            <input type="number" id="formPax" oninput="calculateTotal()" placeholder="દા.ત. 500" required min="1" class="w-full border p-1.5 rounded-lg font-bold text-xs md:text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">૧ ડીશનો ભાવ (₹) *</label>
+                            <input type="number" id="formRate" oninput="calculateTotal()" placeholder="દા.ત. 250" required min="1" class="w-full border p-1.5 rounded-lg font-bold text-xs md:text-sm">
+                        </div>
+                    </div>
+
+                    <!-- સર્વિસ વિગત અને રકમ -->
+                    <div class="grid grid-cols-2 gap-2 bg-yellow-50 p-2 rounded-lg border border-yellow-200">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">સર્વિસ વિગત</label>
+                            <input type="text" id="formServiceName" placeholder="દા.ત. વેઈટર / મંડપ" class="w-full border p-1.5 rounded-lg text-xs md:text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">સર્વિસ રકમ (₹)</label>
+                            <input type="number" id="formServiceAmount" oninput="calculateTotal()" placeholder="0" value="0" class="w-full border p-1.5 rounded-lg font-bold text-xs md:text-sm">
+                        </div>
+                    </div>
+
+                    <!-- લાઈવ ટોટલ બિલ -->
+                    <div class="bg-red-50 p-2.5 rounded-xl border border-red-200 flex justify-between items-center">
+                        <span class="text-xs md:text-sm font-extrabold text-red-900">કુલ બિલ રકમ:</span>
+                        <span class="text-lg md:text-xl font-black text-red-700" id="displayTotal">₹ 0</span>
+                    </div>
+
+                    <!-- એડવાન્સ અને બાકી રકમ -->
+                    <div class="grid grid-cols-2 gap-2 bg-green-50 p-2 rounded-lg border border-green-300">
+                        <div>
+                            <label class="block text-[11px] font-black text-green-900 mb-1">એડવાન્સ જમા (₹)</label>
+                            <input type="number" id="formAdvance" oninput="calculateTotal()" placeholder="0" value="0" min="0" class="w-full border-2 border-green-500 p-1.5 rounded-lg font-black text-xs md:text-sm text-green-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-black text-red-900 mb-1">બાકી રકમ (₹)</label>
+                            <div id="displayBalance" class="w-full p-1.5 rounded-lg font-black text-xs md:text-sm text-red-700 bg-white border-2 border-red-300 flex items-center">
+                                ₹ 0
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-lg font-black text-sm md:text-base shadow-md transition duration-150">
+                        <i class="fa-solid fa-floppy-disk mr-2"></i> બુકિંગ સેવ કરો
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- A4 પ્રિન્ટ સેક્શન -->
+        <div id="printArea" class="hidden">
+            <div class="border-4 border-gray-900 p-8 rounded-lg max-w-3xl mx-auto bg-white">
+                <div class="text-center border-b-2 border-gray-900 pb-4 mb-4">  
+                    <p class="text-sm font-black text-gray-800" style="letter-spacing: 0;">|| શ્રી ૧! ||</p>
+                    <h1 class="text-3xl font-black text-gray-900" style="letter-spacing: 0;">જય ખોડિયાર કેટરર્સ</h1>
+                    <p class="text-sm font-bold text-gray-700 mt-1" style="letter-spacing: 0;">અમરોલી છાપરાભાઠા રોડ, સીતારામ વાડી, અમરોલી, સુરત.</p>
+                    <p class="text-sm font-black text-red-700" style="letter-spacing: 0;">મોબાઈલ નં: 9909345322</p>
+                    <p class="text-xs font-bold text-gray-600 mt-1 border-t pt-1" style="letter-spacing: 0;">ઓર્ડર એસ્ટીમેટ / પાકું બિલ</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 text-sm mb-4">
+                    <div>
+                        <p><strong>ગ્રાહકનું નામ:</strong> <span id="pName" class="font-bold"></span></p>
+                        <p><strong>મોબાઈલ નંબર:</strong> <span id="pMobile"></span></p>
+                        <p><strong>કાર્યક્રમ સ્થળ:</strong> <span id="pAddress"></span></p>
+                    </div>
+                    <div class="text-right">
+                        <p><strong>બિલ તારીખ:</strong> <span id="pDate" class="font-bold"></span></p>
+                        <p><strong>સમય:</strong> <span id="pTime" class="font-bold"></span></p>
+                        <p><strong>બુકિંગ નં:</strong> <span id="pId"></span></p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-100 p-2 rounded mb-3 text-xs flex justify-between font-bold border border-gray-300">
+                    <span>પીરસવાની સેવા સામેલ: <span id="pServing" class="text-red-700 font-black"></span></span>
+                </div>
+
+                <div class="mb-4 border border-gray-400 rounded-lg p-2.5 bg-gray-50">
+                    <p class="font-black text-xs text-gray-800 border-b border-gray-300 pb-1 mb-1.5 uppercase">મેનુ (ભોજન વાનગીઓની યાદી):</p>
+                    <p id="pMenuList" class="text-xs font-bold text-gray-900 leading-relaxed"></p>
+                </div>
+
+                <table class="w-full border-collapse border border-gray-400 mb-6 text-sm">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="border border-gray-400 p-2 text-left">વિગત</th>
+                            <th class="border border-gray-400 p-2 text-center">માણસો</th>
+                            <th class="border border-gray-400 p-2 text-right">ભાવ (₹)</th>
+                            <th class="border border-gray-400 p-2 text-right">કુલ રકમ (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-gray-400 p-2 font-bold">ડીશ જમણવાર</td>
+                            <td class="border border-gray-400 p-2 text-center" id="pPax"></td>
+                            <td class="border border-gray-400 p-2 text-right" id="pRate"></td>
+                            <td class="border border-gray-400 p-2 text-right font-bold" id="pPaxTotal"></td>
+                        </tr>
+                        <tr>
+                            <td class="border border-gray-400 p-2 font-bold" id="pServiceName">સર્વિસ ચાર્જ</td>
+                            <td class="border border-gray-400 p-2 text-center">૧</td>
+                            <td class="border border-gray-400 p-2 text-right" id="pServiceRate"></td>
+                            <td class="border border-gray-400 p-2 text-right font-bold" id="pServiceTotal"></td>
+                        </tr>
+                        <tr class="bg-gray-50 text-base font-black">
+                            <td colspan="3" class="border border-gray-400 p-2 text-right">કુલ બિલ રકમ:</td>
+                            <td class="border border-gray-400 p-2 text-right text-gray-900" id="pGrandTotal"></td>
+                        </tr>
+                        <tr class="text-sm font-bold text-green-800">
+                            <td colspan="3" class="border border-gray-400 p-2 text-right">જમા એડવાન્સ રકમ (-):</td>
+                            <td class="border border-gray-400 p-2 text-right" id="pAdvance"></td>
+                        </tr>
+                        <tr class="bg-red-50 text-base font-black text-red-700">
+                            <td colspan="3" class="border border-gray-400 p-2 text-right">બાકી ચૂકવવાપાત્ર રકમ:</td>
+                            <td class="border border-gray-400 p-2 text-right" id="pBalance"></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="mt-8 pt-6 border-t border-gray-300 flex justify-between items-end text-xs">
+                    <div>
+                        <p>૧. એડવાન્સ રકમ પરત મળવાપાત્ર રહેશે નહીં.</p>
+                        <p>૨. માણસો વધશે તો વધારાની ડીશ મુજબ ચાર્જ થશે.</p>
+                    </div>
+                    <div class="text-center">
+                        <br><br>
+                        <p class="font-bold border-t border-gray-800 px-6">જય ખોડિયાર કેટરર્સ સહી / સિક્કો</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+       <!-- ખર્ચ અને નફો-નુકસાન (આવક/જાવક) મોડલ -->
+        <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-2 md:p-4 no-print overflow-y-auto">
+            <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl p-4 md:p-6 max-h-[92vh] overflow-y-auto border border-gray-200">
+                <div class="flex justify-between items-center border-b pb-3 mb-4">
+                    <h2 class="text-lg md:text-xl font-black text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-scale-balanced text-amber-600"></i> ખર્ચ (જાવક) & નફો-નુકસાન હિસાબ
+                    </h2>
+                    <button onclick="closeExpenseModal()" class="text-gray-400 hover:text-red-600 font-black text-2xl leading-none">&times;</button>
+                </div>
+
+                <!-- આવક અને જાવક સારાંશ (Profit/Loss Summary Cards) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <div class="bg-emerald-50 border-2 border-emerald-500 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-emerald-900">કુલ આવક (જમા રકમ)</span>
+                        <div class="text-lg md:text-xl font-black text-emerald-700" id="statTotalIncome">₹ 0</div>
+                    </div>
+                    <div class="bg-orange-50 border-2 border-orange-500 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-orange-900">કુલ જાવક (ખર્ચ)</span>
+                        <div class="text-lg md:text-xl font-black text-orange-700" id="statTotalExpense">₹ 0</div>
+                    </div>
+                    <div id="statProfitLossBox" class="p-3 rounded-xl border-2 bg-green-50 border-green-600 text-green-800">
+                        <span class="text-xs font-bold" id="statPLTitle">ચોખ્ખો નફો</span>
+                        <div class="text-lg md:text-xl font-black" id="statNetProfitLoss">₹ 0</div>
+                    </div>
+                </div>
+
+                 <!-- નવો ખર્ચ ઉમેરવાનું ફોર્મ -->
+                <form id="expenseForm" onsubmit="saveExpenseEntry(event)" class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 mb-5">
+                    <input type="hidden" id="editExpId" value="">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 id="expFormHeading" class="font-black text-xs md:text-sm text-gray-800 flex items-center gap-1">
+                            <i class="fa-solid fa-plus-circle text-amber-600"></i> નવો ખર્ચ ઉમેરો
+                        </h3>
+                        <button type="button" id="cancelExpEditBtn" onclick="resetExpenseForm()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 text-[11px] px-2 py-0.5 rounded font-bold">
+                            રદ કરો
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">તારીખ *</label>
+                            <input type="date" id="expDate" required class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">ખર્ચની વિગત / નામ *</label>
+                            <input type="text" id="expTitle" placeholder="દા.ત. શાકભાજી, તેલ, ગેસ" required class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">રકમ (₹) *</label>
+                            <input type="number" id="expAmount" min="1" placeholder="દા.ત. 1500" required class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">પેમેન્ટ પ્રકાર *</label>
+                            <select id="expPaymentMode" onchange="togglePaymentFields()" class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                                <option value="રોકડ">રોકડ (Cash)</option>
+                                <option value="GPay">GPay / UPI</option>
+                                <option value="ચેક">ચેક (Cheque)</option>
+                                <option value="અન્ય">અન્ય (Other)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- પેમેન્ટ વિગત (GPay ID અથવા ચેક નંબર) અને નોંધ -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                        <div id="expRefContainer" class="hidden">
+                            <label id="expRefLabel" class="block text-[11px] font-bold text-gray-700 mb-1">GPay ટ્રાન્ઝેક્શન / UTR ID</label>
+                            <input type="text" id="expReferenceNo" placeholder="નંબર / ID લખો" class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">નોંધ (Remarks / વિગતવાર નોંધ)</label>
+                            <input type="text" id="expNote" placeholder="કોને આપ્યા, બિલ નંબર કે અન્ય નોંધ..." class="w-full border p-1.5 rounded-lg text-xs font-bold bg-white">
+                        </div>
+                    </div>
+
+                     <div class="mt-3 flex justify-end gap-2">
+                        <button type="submit" id="expSubmitBtn" class="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> ખર્ચ સેવ કરો
+                        </button>
+                    </div>
+                </form>
+
+                <!-- સર્ચ અને તારીખ ફિલ્ટર -->
+                <div class="bg-white p-3 rounded-xl border border-gray-200 mb-3 flex flex-wrap gap-2 items-center justify-between">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="expSearchInput" oninput="renderExpensesTable()" placeholder="વિગત, નોંધ કે ID શોધો..." class="border p-1.5 rounded-lg text-xs font-bold w-44">
+                        <span class="text-xs font-bold text-gray-500">તારીખ:</span>
+                        <input type="date" id="expFilterFrom" onchange="renderExpensesTable()" class="border p-1.5 rounded-lg text-xs font-bold">
+                        <span class="text-xs font-bold text-gray-500">થી</span>
+                        <input type="date" id="expFilterTo" onchange="renderExpensesTable()" class="border p-1.5 rounded-lg text-xs font-bold">
+                        <button onclick="clearExpenseFilters()" class="text-xs text-gray-500 hover:text-red-600 font-bold underline">ક્લિયર</button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="printProfitLossReport()" class="bg-gray-800 hover:bg-black text-white text-xs font-black px-3 py-1.5 rounded-lg shadow flex items-center gap-1">
+                            <i class="fa-solid fa-print"></i> હિસાબ પ્રિન્ટ (P&L)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ખર્ચ યાદી ટેબલ -->
+                <div class="overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-gray-100 text-gray-700 font-black">
+                            <tr>
+                                <th class="p-2 border">તારીખ</th>
+                                <th class="p-2 border">ખર્ચ વિગત</th>
+                                <th class="p-2 border">પેમેન્ટ મોડ</th>
+                                <th class="p-2 border">GPay ID / ચેક નં.</th>
+                                <th class="p-2 border">નોંધ</th>
+                                <th class="p-2 border text-right">રકમ (₹)</th>
+                                <th class="p-2 border text-center">એક્શન</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody" class="font-bold divide-y divide-gray-200">
+                            <!-- ડાયનેમિક રોઝ -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ખર્ચ વાઉચર પ્રિન્ટ સ્લિપ એરિયા -->
+        <div id="expenseVoucherPrint" class="hidden">
+            <div class="border-2 border-gray-900 p-6 rounded-lg max-w-xl mx-auto bg-white font-bold text-sm">
+                <div class="text-center border-b-2 border-gray-900 pb-3 mb-3">
+                    <p class="text-xs font-black">|| શ્રી ૧! ||</p>
+                    <h2 class="text-2xl font-black">જય ખોડિયાર કેટરર્સ</h2>
+                    <p class="text-xs font-bold">અમરોલી છાપરાભાઠા રોડ, સીતારામ વાડી, અમરોલી, સુરત. | મો. 9909345322</p>
+                    <div class="inline-block border border-gray-900 px-3 py-0.5 mt-1 rounded text-xs font-black bg-gray-100">
+                        ખર્ચ / જાવક વાઉચર પાવતી
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+                    <p><strong>વાઉચર નં:</strong> <span id="vId"></span></p>
+                    <p class="text-right"><strong>તારીખ:</strong> <span id="vDate"></span></p>
+                    <p><strong>ખર્ચ પ્રકાર:</strong> <span id="vTitle" class="text-red-700 font-black"></span></p>
+                    <p class="text-right"><strong>પેમેન્ટ રીત:</strong> <span id="vMode"></span></p>
+                    <p class="col-span-2" id="vRefRow"><strong>GPay ID / ચેક નં:</strong> <span id="vRef"></span></p>
+                    <p class="col-span-2"><strong>નોંધ / વિગત:</strong> <span id="vNote"></span></p>
+                </div>
+                <div class="border-y-2 border-gray-900 py-2.5 my-2 flex justify-between items-center text-base font-black">
+                    <span>ચૂકવેલ કુલ રકમ:</span>
+                    <span class="text-xl" id="vAmount">₹ 0</span>
+                </div>
+                <div class="mt-8 pt-4 flex justify-between items-end text-xs">
+                    <div>
+                        <p>નાણાં સ્વીકારનાર સહી: ________________</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="border-t border-gray-800 px-4">જય ખોડિયાર કેટરર્સ અધિકૃત સહી</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- આવક-જાવક અને નફો-નુકસાન હિસાબ પ્રિન્ટ શીટ -->
+        <div id="plReportPrint" class="hidden">
+            <div class="border-2 border-gray-900 p-6 rounded-lg max-w-3xl mx-auto bg-white text-xs">
+                <div class="text-center border-b-2 border-gray-900 pb-3 mb-3">
+                    <p class="text-xs font-black">|| શ્રી ૧! ||</p>
+                    <h2 class="text-2xl font-black">જય ખોડિયાર કેટરર્સ</h2>
+                    <p class="text-xs font-bold">અમરોલી છાપરાભાઠા રોડ, સીતારામ વાડી, અમરોલી, સુરત. | મો. 9909345322</p>
+                    <h3 class="text-sm font-black text-gray-800 mt-1 uppercase border-t pt-1">
+                        આવક-જાવક અને ચોખ્ખો નફો / નુકસાન હિસાબ પત્રક
+                    </h3>
+                    <p class="text-[11px] text-gray-600" id="plDateRange">સમયગાળો: તમામ રેકોર્ડ</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <!-- આવક સાઇડ -->
+                    <div class="border border-green-600 rounded-lg p-2.5 bg-green-50/40">
+                        <h4 class="font-black text-green-900 border-b border-green-500 pb-1 mb-1.5 flex justify-between">
+                            <span>આવક (ગ્રાહકો પાસેથી મળેલ રકમ)</span>
+                            <span id="plIncomeTotalBadge">₹ 0</span>
+                        </h4>
+                        <div id="plIncomeList" class="space-y-1 max-h-56 overflow-hidden"></div>
+                    </div>
+
+                    <!-- જાવક સાઇડ (લાલ રંગમાં) -->
+                    <div class="border-2 border-red-600 rounded-lg p-2.5 bg-red-50/40">
+                        <h4 class="font-black text-red-900 border-b border-red-500 pb-1 mb-1.5 flex justify-between">
+                            <span>જાવક (ખર્ચ થયેલ રકમ)</span>
+                            <span id="plExpenseTotalBadge" class="text-red-700 font-black">₹ 0</span>
+                        </h4>
+                        <div id="plExpenseList" class="space-y-1 max-h-56 overflow-hidden text-red-700 font-bold"></div>
+                    </div>
+                  </div>
+                <!-- નફો અથવા નુકસાન બોક્સ -->
+                <div id="plPrintSummaryBox" class="border-2 p-3 rounded-lg text-center font-black text-base my-4">
+                    <!-- Dynamic Net Calculation -->
+                </div>
+
+                <div class="mt-8 pt-4 border-t border-gray-400 flex justify-between text-xs font-bold">
+                    <span>તૈયાર કરનાર: જય ખોડિયાર કેટરર્સ</span>
+                    <span>તારીખ: <span id="plPrintToday"></span></span>
+                    <span>સહી: ________________</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (જો વાપરવું હોય તો) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+         const firebaseConfig = {
+            apiKey: "AIzaSyCCJNhPIu9g5yWdYnvx6rqDNXhS_1pNsxw",
+            authDomain: "catring-software.firebaseapp.com",
+            databaseURL: "https://catring-software-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "catring-software",
+            storageBucket: "catring-software.firebasestorage.app",
+            messagingSenderId: "824124868055",
+            appId: "1:824124868055:web:bfaa9581fe045867cdb792"
+        };
+
+        let useFirebase = false;
+        let dbRef = null;
+        let expRef = null;
+
+        if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                dbRef = firebase.database().ref("catering_bookings_v2");
+                expRef = firebase.database().ref("catering_expenses_v2");
+                useFirebase = true;
+                console.log("Firebase ડેટાબેઝ સફળતાપૂર્વક કનેક્ટ થઈ ગયો છે!");
+            } catch(e) {
+                console.warn("Firebase કનેક્ટ થયું નથી, LocalStorage નો ઉપયોગ થશે.", e);
+            }
+        }
+        let bookings = JSON.parse(localStorage.getItem("catering_bookings_v2") || "[]");
+        let activeSelectedDate = "";
+        let currentMenu = [];
+
+        function toggleServingText() {
+            const chk = document.getElementById("formServing");
+            const badge = document.getElementById("servingStatusBadge");
+            if (chk.checked) {
+                badge.innerText = "હા (સામેલ)";  
+                badge.className = "text-[11px] font-bold bg-green-600 text-white px-2 py-0.5 rounded-full";
+            } else {
+                badge.innerText = "ના";
+                badge.className = "text-[11px] font-bold bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full";
+            }
+        }
+
+        function addMenuItem() {
+            const inp = document.getElementById("menuItemInput");
+            const val = inp.value.trim();
+            if (!val) return;
+            currentMenu.push(val);
+            inp.value = "";
+            renderMenuTags();
+            inp.focus();
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const inp = document.getElementById("menuItemInput");
+            if (inp) {
+                inp.addEventListener("keypress", function(e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        addMenuItem();
+                    }
+                });
+            }
+        });
+
+        function removeMenuItem(index) {
+            currentMenu.splice(index, 1);
+            renderMenuTags();
+        }
+
+        function renderMenuTags() {
+            const container = document.getElementById("menuTagsContainer");
+            if (!container) return;
+            if (currentMenu.length === 0) {
+                container.innerHTML = `<span class="text-xs text-gray-400 italic">કોઈ વાનગી ઉમેરેલી નથી.</span>`;
+                return;
+            }
+            container.innerHTML = currentMenu.map((item, idx) => `
+                <span class="inline-flex items-center gap-1 bg-purple-700 text-white font-bold text-xs px-2 py-0.5 rounded shadow-sm">
+                    ${item}
+                    <button type="button" onclick="removeMenuItem(${idx})" class="text-purple-200 hover:text-white font-black ml-1">×</button>
+                </span>
+            `).join('');
+        }
+
+        window.onload = function() {
+            populateYearDropdown();
+            setCurrentMonthYear();
+            
+            if (useFirebase) {
+                // ઓર્ડર બુકિંગ લોડ થશે
+                dbRef.on('value', (snap) => {
+                    const data = snap.val();
+                    bookings = data ? Object.values(data) : [];
+                    localStorage.setItem("catering_bookings_v2", JSON.stringify(bookings));
+                    generateCalendar();
+                    if (activeSelectedDate) showBookingsForDate(activeSelectedDate);
+                });
+
+                // ખર્ચ (Expenses) Firebase માંથી લાઈવ લોડ થશે
+                if (expRef) {
+                    expRef.on('value', (snap) => {
+                        const expData = snap.val();
+                        expenses = expData ? Object.values(expData) : [];
+                        localStorage.setItem("catering_expenses_v2", JSON.stringify(expenses));
+                        renderExpensesTable();
+                    });
+                }
+            } else {
+                generateCalendar();
+            }
+
+            const todayStr = getFormattedDateString(new Date());
+            selectDate(todayStr);
+        };
+
+        function getFormattedDateString(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function populateYearDropdown() {
+            const ySelect = document.getElementById("calYear");
+            ySelect.innerHTML = "";
+            // ૨૦૨૬ થી ૨૦૯૯ સુધીના તમામ વર્ષો ડ્રોપડાઉનમાં કાયમ માટે રહેશે
+            for (let y = 2022; y <= 2099; y++) {
+                const opt = document.createElement("option");
+                opt.value = y;
+                opt.innerText = y;
+                ySelect.appendChild(opt);
+            }
+        }
+
+        function setCurrentMonthYear() {
+            const now = new Date();
+            document.getElementById("calYear").value = now.getFullYear();
+            document.getElementById("calMonth").value = now.getMonth();
+        }
+
+        function changeMonth(direction) {
+            let m = parseInt(document.getElementById("calMonth").value) + direction;
+            let y = parseInt(document.getElementById("calYear").value);
+            if (m < 0) {
+                m = 11;
+                y -= 1;
+            } else if (m > 11) {
+                m = 0;
+                y += 1;
+            }
+            document.getElementById("calMonth").value = m;
+            document.getElementById("calYear").value = y;
+            generateCalendar();
+        }
+
+        function goToToday() {
+            setCurrentMonthYear();
+            generateCalendar();
+            const todayStr = getFormattedDateString(new Date());
+            selectDate(todayStr);
+        }
+
+        function updateMonthlySummary(year, month) {
+            const mStr = String(month + 1).padStart(2, '0');
+            const prefix = `${year}-${mStr}`;
+            const mBookings = bookings.filter(b => b.date && b.date.startsWith(prefix));
+
+            let total = 0;
+            let balance = 0;
+
+            mBookings.forEach(b => {
+                total += (b.grandTotal || 0);
+                balance += (b.balance !== undefined ? b.balance : Math.max(0, (b.grandTotal || 0) - (b.advance || 0)));
+            });
+
+            document.getElementById("mCount").innerText = mBookings.length;
+            document.getElementById("mTotal").innerText = "₹" + total.toLocaleString('en-IN');
+            document.getElementById("mBalance").innerText = "₹" + balance.toLocaleString('en-IN');
+        }
+
+        function generateCalendar() {
+            const year = parseInt(document.getElementById("calYear").value);
+            const month = parseInt(document.getElementById("calMonth").value);
+            const grid = document.getElementById("calendarGrid");
+            grid.innerHTML = "";
+
+            updateMonthlySummary(year, month);
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement("div");
+                emptyCell.className = "cal-cell bg-gray-50 border border-gray-100 rounded-lg opacity-30";
+                grid.appendChild(emptyCell);
+            }
+
+            for (let d = 1; d <= totalDays; d++) {
+                const dayStr = String(d).padStart(2, '0');
+                const monthStr = String(month + 1).padStart(2, '0');
+                const fullDate = `${year}-${monthStr}-${dayStr}`;
+
+                const dayBookings = bookings.filter(b => b.date === fullDate);
+                const hasAfternoon = dayBookings.some(b => b.time === "બપોરે");
+                const hasEvening = dayBookings.some(b => b.time === "સાંજે");
+
+                let cellClass = "date-available";
+                let statusBadge = `<span class="text-[10px] font-black text-white bg-green-700 px-1 py-0.5 rounded shadow-sm">ઉપલબ્ધ</span>`;
+
+                if (hasAfternoon && hasEvening) {
+                    cellClass = "date-both";
+                    statusBadge = `<div class="text-[10px] leading-tight font-black text-white bg-purple-900 p-0.5 rounded shadow">બંને બુક (${dayBookings.length})</div>`;
+                } else if (hasEvening) {
+                    cellClass = "date-evening";
+                    statusBadge = `<div class="text-[10px] leading-tight font-black text-white bg-red-700 p-0.5 rounded shadow">સાંજે (${dayBookings.length})</div>`;
+                } else if (hasAfternoon) {
+                    cellClass = "date-afternoon";
+                    statusBadge = `<div class="text-[10px] leading-tight font-black text-white bg-orange-600 p-0.5 rounded shadow">બપોરે (${dayBookings.length})</div>`;
+                }
+
+                if (fullDate === activeSelectedDate) {
+                    cellClass += " date-selected";
+                }
+
+                const cell = document.createElement("div");
+                cell.className = `cal-cell p-1.5 md:p-2 rounded-xl flex flex-col justify-between ${cellClass}`;
+                cell.onclick = () => selectDate(fullDate);
+
+                cell.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm md:text-base font-black">${d}</span>
+                        ${dayBookings.length > 1 ? `<span class="bg-gray-900 text-white text-[9px] px-1 rounded-full font-black">${dayBookings.length} પાર્ટી</span>` : ''}
+                    </div>
+                    <div class="mt-1">${statusBadge}</div>
+                `;
+
+                grid.appendChild(cell);
+            }
+        }
+
+        function selectDate(dateStr) {
+            activeSelectedDate = dateStr;
+            document.getElementById("formDate").value = dateStr;
+            generateCalendar();
+            showBookingsForDate(dateStr);
+        }
+
+        function onDateInputChange() {
+            const d = document.getElementById("formDate").value;
+            if (d) {
+                const parts = d.split('-');
+                document.getElementById("calYear").value = parseInt(parts[0]);
+                document.getElementById("calMonth").value = parseInt(parts[1]) - 1;
+                selectDate(d);
+            }
+        }
+
+        function calculateTotal() {
+            const pax = parseFloat(document.getElementById("formPax").value) || 0;
+            const rate = parseFloat(document.getElementById("formRate").value) || 0;
+            const service = parseFloat(document.getElementById("formServiceAmount").value) || 0;
+            const grand = (pax * rate) + service;
+            
+            const advance = parseFloat(document.getElementById("formAdvance").value) || 0;
+            const balance = Math.max(0, grand - advance);
+
+            document.getElementById("displayTotal").innerText = "₹ " + grand.toLocaleString('en-IN');
+            document.getElementById("displayBalance").innerText = "₹ " + balance.toLocaleString('en-IN');
+            return { grand, advance, balance };
+        }
+
+        function showBookingsForDate(dateStr) {
+            const listContainer = document.getElementById("dateBookingsList");
+            const title = document.getElementById("selectedDateTitle");
+            const badge = document.getElementById("dayTotalBadge");
+
+            title.innerText = `તારીખ: ${formatDate(dateStr)} ના ઓર્ડર`;
+            const matched = bookings.filter(b => b.date === dateStr);
+            badge.innerText = `${matched.length} ઓર્ડર`;
+
+            listContainer.innerHTML = "";
+
+            if (matched.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-green-50 border-2 border-green-300 text-green-900 p-3 rounded-xl text-center">
+                        <p class="font-black text-xs md:text-sm"><i class="fa-solid fa-circle-check text-green-700 mr-1"></i> આ તારીખ એકદમ ખાલી છે (ઓર્ડર ઉપલબ્ધ છે).</p>
+                    </div>
+                `;
+                return;
+            }
+
+            matched.forEach((b) => {
+                const isEvening = b.time === "સાંજે";
+                const card = document.createElement("div");
+                card.className = `p-3 rounded-xl border-2 ${isEvening ? 'border-red-400 bg-red-50/50' : 'border-orange-400 bg-orange-50/50'} shadow-sm`;
+
+                const menuStr = (b.menu && b.menu.length > 0) ? b.menu.join(", ") : "કોઈ મેનુ નોંધેલ નથી";
+                const servingStr = b.serving ? "હા (પીરસવા સાથે)" : "ના";
+
+                const advancePaid = b.advance || 0;
+                const balanceDue = Math.max(0, b.grandTotal - advancePaid);
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[11px] font-black px-2 py-0.5 rounded ${isEvening ? 'bg-red-700 text-white' : 'bg-orange-600 text-white'}">
+                                ${b.time}
+                            </span>
+                            <span class="font-black text-gray-900 text-sm md:text-base ml-2">${b.name}</span>
+                        </div>
+                        <span class="text-xs md:text-sm font-black text-red-700">કુલ: ₹ ${b.grandTotal.toLocaleString('en-IN')}</span>
+                    </div>
+
+                    <div class="text-xs text-gray-700 mt-2 space-y-1">
+                        <p><i class="fa-solid fa-phone mr-1 text-gray-500"></i> ${b.mobile} | <i class="fa-solid fa-location-dot mr-1 text-gray-500"></i> ${b.address}</p>
+                        <p class="font-bold text-gray-900">જમણવાર: <span class="text-red-700">${b.pax} માણસો</span> × ₹${b.rate} ડીશ ${b.serviceAmount > 0 ? `| સર્વિસ: ₹${b.serviceAmount}` : ''}</p>
+                        <p><span class="font-bold text-blue-900">પીરસવા સાથે:</span> <span class="font-black">${servingStr}</span></p>
+                        <p><span class="font-bold text-purple-900">મેનુ:</span> <span class="font-medium text-gray-800">${menuStr}</span></p>
+                        
+                        <div class="bg-white p-2 rounded-lg border flex justify-between items-center font-bold text-xs mt-1">
+                            <span>જમા: <strong class="text-green-700">₹ ${advancePaid.toLocaleString('en-IN')}</strong></span>
+                            <span>બાકી: <strong class="${balanceDue > 0 ? 'text-red-700' : 'text-green-700'}">₹ ${balanceDue.toLocaleString('en-IN')} ${balanceDue === 0 ? '(ચૂકતે)' : ''}</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-gray-200">
+                        ${balanceDue > 0 ? `
+                        <button onclick="addPayment('${b.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-2.5 py-1 rounded flex items-center shadow">
+                            <i class="fa-solid fa-hand-holding-dollar mr-1"></i> + જમા
+                        </button>` : `
+                        <span class="bg-green-100 text-green-800 border border-green-300 text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-check mr-1 text-green-600"></i> ચૂકતે
+                        </span>`}
+
+                        <button onclick="editBooking('${b.id}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-pen mr-1"></i> એડિટ
+                        </button>
+                        <button onclick="sendWhatsApp('${b.id}')" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-brands fa-whatsapp mr-1"></i> વોટ્સએપ
+                        </button>  
+                        <button onclick="printBill('${b.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-print mr-1"></i> પ્રિન્ટ
+                        </button>
+                         <button onclick="downloadPDF('${b.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                        </button>
+                        <button onclick="viewPaymentHistory('${b.id}')" class="bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold px-2 py-1 rounded flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left mr-1"></i> હિસ્ટ્રી
+                        </button>
+                        <button onclick="deleteBooking('${b.id}')" class="bg-red-100 hover:bg-red-200 text-red-800 text-[11px] font-bold px-2 py-1 rounded ml-auto">
+                            <i class="fa-solid fa-trash mr-1"></i> ડિલીટ
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function addPayment(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+
+            const currentAdvance = b.advance || 0;
+            const balance = Math.max(0, b.grandTotal - currentAdvance);
+
+            if (balance <= 0) {
+                alert("આ ઓર્ડરનું સંપૂર્ણ પેમેન્ટ ચૂકવાઈ ગયું છે!");
+                return;
+            }
+
+            const inputVal = prompt(
+                `પાર્ટી: ${b.name}\n` +
+                `કુલ બિલ: ₹ ${b.grandTotal}\n` +
+                `અગાઉ જમા: ₹ ${currentAdvance}\n` +
+                `બાકી રકમ: ₹ ${balance}\n\n` +
+                `હવે કેટલી રકમ જમા કરવી છે? (રૂપિયા લખો):`, balance
+            );
+
+            if (inputVal === null) return;
+            const payAmount = parseFloat(inputVal);
+
+            if (isNaN(payAmount) || payAmount <= 0) {
+                alert("કૃપા કરીને સાચી રકમ લખો.");
+                return;
+            }
+
+            b.advance = currentAdvance + payAmount;
+            
+            b.balance = Math.max(0, b.grandTotal - b.advance);
+
+            // પેમેન્ટ હિસ્ટ્રીમાં નવી એન્ટ્રી ઉમેરો
+            if (!Array.isArray(b.paymentHistory)) {
+                b.paymentHistory = [];
+                if (currentAdvance > 0) {
+                    b.paymentHistory.push({
+                        date: formatDate(b.date),
+                        amount: currentAdvance,
+                        note: "પ્રારંભિક એડવાન્સ"
+                    });
+                }
+            }
+            b.paymentHistory.push({
+                date: formatDate(getFormattedDateString(new Date())),
+                amount: payAmount,
+                note: "જમા રકમ"
+            });
+
+            saveBookings();
+            alert(`₹ ${payAmount} જમા થઈ ગયા!\nહવે બાકી રકમ: ₹ ${b.balance}`);
+            showBookingsForDate(b.date);
+            generateCalendar();
+        }
+
+        function saveBookings() {
+            localStorage.setItem("catering_bookings_v2", JSON.stringify(bookings));
+            if (useFirebase) {
+                dbRef.set(bookings);
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const editId = document.getElementById("editBookingId").value;
+            const mobileInput = document.getElementById("formMobile").value.trim();
+
+            // ૧૦ આંકડાના મોબાઈલ નંબરનું વેલિડેશન
+            if (!/^[0-9]{10}$/.test(mobileInput)) {
+                alert("કૃપા કરીને સાચો ૧૦ આંકડાનો મોબાઈલ નંબર દાખલ કરો!");
+                document.getElementById("formMobile").focus();
+                return;
+            }
+
+            const isServing = document.getElementById("formServing").checked;
+            const totals = calculateTotal();
+
+            // અગાઉની પેમેન્ટ હિસ્ટ્રી જાળવી રાખવી
+            let existingHistory = [];
+            if (editId) {
+                const prev = bookings.find(x => x.id === editId);
+                if (prev && prev.paymentHistory) existingHistory = prev.paymentHistory;
+            } else if (totals.advance > 0) {
+                existingHistory.push({
+                    date: formatDate(getFormattedDateString(new Date())),
+                    amount: totals.advance,
+                    note: "ઓર્ડર સમયનું એડવાન્સ"
+                });
+            }
+
+            const bookingData = {
+                id: editId ? editId : Date.now().toString(),
+                date: document.getElementById("formDate").value,
+                time: document.getElementById("formTime").value,
+                name: document.getElementById("formName").value.trim(),
+                mobile: mobileInput,
+                address: document.getElementById("formAddress").value.trim(),
+                serving: isServing,
+                menu: [...currentMenu],
+                pax: parseInt(document.getElementById("formPax").value),
+                rate: parseFloat(document.getElementById("formRate").value),
+                serviceName: document.getElementById("formServiceName").value.trim() || "સર્વિસ",
+                serviceAmount: parseFloat(document.getElementById("formServiceAmount").value) || 0,
+                advance: totals.advance,
+                balance: totals.balance,
+                grandTotal: totals.grand,
+                paymentHistory: existingHistory
+            };
+
+            if (editId) {
+                const idx = bookings.findIndex(b => b.id === editId);
+                if (idx !== -1) bookings[idx] = bookingData;
+                alert("ઓર્ડર સફળતાપૂર્વક સુધારી લેવાયો છે!");
+            } else {
+                bookings.push(bookingData);
+                alert("નવો કેટરિંગ ઓર્ડર સેવ થઈ ગયો!");
+            }
+
+            saveBookings();
+            const savedDate = bookingData.date;
+            resetForm();
+            selectDate(savedDate);
+        }
+
+        function editBooking(id) {
+            const item = bookings.find(b => b.id === id);
+            if (!item) return;
+
+            document.getElementById("editBookingId").value = item.id;
+            document.getElementById("formDate").value = item.date;
+            document.getElementById("formTime").value = item.time;
+            document.getElementById("formName").value = item.name;
+            document.getElementById("formMobile").value = item.mobile;
+            document.getElementById("formAddress").value = item.address;
+
+            document.getElementById("formServing").checked = !!item.serving;
+            toggleServingText();
+
+            currentMenu = Array.isArray(item.menu) ? [...item.menu] : [];
+            renderMenuTags();
+
+            document.getElementById("formPax").value = item.pax;
+            document.getElementById("formRate").value = item.rate;
+            document.getElementById("formServiceName").value = item.serviceName;
+            document.getElementById("formServiceAmount").value = item.serviceAmount;
+            document.getElementById("formAdvance").value = item.advance || 0;
+
+            calculateTotal();
+
+            document.getElementById("formHeading").innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600 mr-1"></i> ઓર્ડર સુધારો`;
+            document.getElementById("submitBtn").innerHTML = `<i class="fa-solid fa-rotate mr-2"></i> સુધારો સેવ કરો (Update)`;
+            document.getElementById("submitBtn").className = "w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg font-black text-sm md:text-base shadow-md";
+            document.getElementById("cancelEditBtn").classList.remove("hidden");
+
+            document.getElementById("cateringForm").scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById("editBookingId").value = "";
+            document.getElementById("formName").value = "";
+            document.getElementById("formMobile").value = "";
+            document.getElementById("formAddress").value = "";
+            document.getElementById("formServing").checked = false;
+            toggleServingText();
+
+            currentMenu = [];
+            renderMenuTags();
+
+            document.getElementById("formPax").value = "";
+            document.getElementById("formRate").value = "";
+            document.getElementById("formServiceName").value = "";
+            document.getElementById("formServiceAmount").value = "0";
+            document.getElementById("formAdvance").value = "0";
+            calculateTotal();
+
+            document.getElementById("formHeading").innerHTML = `<i class="fa-solid fa-file-circle-plus text-red-600 mr-1"></i> નવો ઓર્ડર ઉમેરો`;
+            document.getElementById("submitBtn").innerHTML = `<i class="fa-solid fa-floppy-disk mr-2"></i> બુકિંગ સેવ કરો`;
+            document.getElementById("submitBtn").className = "w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-lg font-black text-sm md:text-base shadow-md";
+            document.getElementById("cancelEditBtn").classList.add("hidden");
+        }
+
+        function deleteBooking(id) {
+            if (confirm("શું તમે આ ઓર્ડર ડિલીટ કરવા માંગો છો?")) {
+                bookings = bookings.filter(b => b.id !== id);
+                saveBookings();
+                generateCalendar();
+                if (activeSelectedDate) showBookingsForDate(activeSelectedDate);
+            }
+        }
+
+        function formatDate(d) {
+            if (!d) return "";
+            const parts = d.split('-');
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+          function sendWhatsApp(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+
+            const menuStr = (b.menu && b.menu.length > 0) ? b.menu.join(", ") : "કોઈ મેનુ નક્કી નથી";
+            const servingStr = b.serving ? "હા (પીરસવા સાથે)" : "ના";
+            const adv = b.advance || 0;
+            const bal = Math.max(0, b.grandTotal - adv);
+
+            const rawText = 
+       `*|| શ્રી ૧! ||*
+        *જય ખોડિયાર કેટરર્સ*
+*મોબાઈલ:* 9909345322
+*સરનામું:* અમરોલી છાપરાભાઠા રોડ, સીતારામ વાડી, અમરોલી, સુરત.
+-------------------------------
+*ઓર્ડર વિગત & બિલ*
+*પાર્ટીનું નામ:* ${b.name}
+*તારીખ:* ${formatDate(b.date)} (${b.time})
+*સ્થળ:* ${b.address}
+*પીરસવા સાથે:* ${servingStr}
+*મેનુ વાનગીઓ:* ${menuStr}
+-------------------------------
+*માણસો (જમણવાર):* ${b.pax}
+*૧ ડીશનો ભાવ:* ₹${b.rate}
+${b.serviceAmount > 0 ? `*સર્વિસ (${b.serviceName}):* ₹${b.serviceAmount}\n` : ``}-------------------------------
+*કુલ બિલ રકમ: ₹${b.grandTotal.toLocaleString('en-IN')}*
+*જમા એડવાન્સ રકમ: ₹${adv.toLocaleString('en-IN')}*
+*બાકી ચૂકવવાપાત્ર રકમ: ₹${bal.toLocaleString('en-IN')}*
+-------------------------------
+અમારી સેવા પસંદ કરવા બદલ આભાર! 🙏`;
+
+           const cleanPhone = b.mobile.replace(/\D/g, '');
+            const phone = cleanPhone.startsWith("91") && cleanPhone.length === 12 ? cleanPhone : "91" + cleanPhone;
+            
+            // વૉટ્સએપ નવી ટેબમાં ખુલશે (સોફ્ટવેર બંધ નહીં થાય)
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(rawText)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function printBill(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+
+            document.getElementById("pName").innerText = b.name;
+            document.getElementById("pMobile").innerText = b.mobile;
+            document.getElementById("pAddress").innerText = b.address;
+            document.getElementById("pDate").innerText = formatDate(b.date);
+            document.getElementById("pTime").innerText = b.time;
+            document.getElementById("pId").innerText = "JKC-" + b.id.slice(-5);
+
+            document.getElementById("pServing").innerText = b.serving ? "હા (સર્વિસ સામેલ છે)" : "ના (માત્ર કેટરિંગ)";
+            document.getElementById("pMenuList").innerText = (b.menu && b.menu.length > 0) ? b.menu.join(" • ") : "મેનુ ઉપલબ્ધ નથી";
+
+            document.getElementById("pPax").innerText = b.pax;
+            document.getElementById("pRate").innerText = b.rate.toFixed(2);
+            document.getElementById("pPaxTotal").innerText = (b.pax * b.rate).toFixed(2);
+
+            document.getElementById("pServiceName").innerText = b.serviceName || "સર્વિસ ચાર્જ";
+            document.getElementById("pServiceRate").innerText = b.serviceAmount.toFixed(2);
+            document.getElementById("pServiceTotal").innerText = b.serviceAmount.toFixed(2);
+
+            const adv = b.advance || 0;
+            const bal = Math.max(0, b.grandTotal - adv);
+
+            document.getElementById("pGrandTotal").innerText = "₹ " + b.grandTotal.toLocaleString('en-IN');
+            document.getElementById("pAdvance").innerText = "₹ " + adv.toLocaleString('en-IN');
+            document.getElementById("pBalance").innerText = "₹ " + bal.toLocaleString('en-IN');
+
+           document.body.classList.add("printing-bill");
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove("printing-bill");
+            }, 500);
+        }  
+        // ડાયરેક્ટ PDF ડાઉનલોડ ફંક્શન (કોરી PDF ફિક્સ સાથે)
+       // ડાયરેક્ટ PDF ડાઉનલોડ ફંક્શન (હાઇટ ફિક્સ અને પરફેક્ટ A4 સાઇઝ સાથે)
+        function downloadPDF(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+
+            // પ્રિન્ટ ડેટા સેટ કરવો
+            document.getElementById("pName").innerText = b.name;
+            document.getElementById("pMobile").innerText = b.mobile;
+            document.getElementById("pAddress").innerText = b.address;
+            document.getElementById("pDate").innerText = formatDate(b.date);
+            document.getElementById("pTime").innerText = b.time;
+            document.getElementById("pId").innerText = "JKC-" + b.id.slice(-5);
+            document.getElementById("pServing").innerText = b.serving ? "હા (સર્વિસ સામેલ છે)" : "ના (માત્ર કેટરિંગ)";
+            document.getElementById("pMenuList").innerText = (b.menu && b.menu.length > 0) ? b.menu.join(" • ") : "મેનુ ઉપલબ્ધ નથી";
+            document.getElementById("pPax").innerText = b.pax;
+            document.getElementById("pRate").innerText = b.rate.toFixed(2);
+            document.getElementById("pPaxTotal").innerText = (b.pax * b.rate).toFixed(2);
+            
+            // સર્વિસ નામ જો ખાલી હોય અથવા નંબર હોય તો 'સર્વિસ ચાર્જ' પ્રિન્ટ કરવું
+            document.getElementById("pServiceName").innerText = (b.serviceName && b.serviceName.trim() !== "" && isNaN(b.serviceName)) ? b.serviceName : "સર્વિસ ચાર્જ";
+            document.getElementById("pServiceRate").innerText = (b.serviceAmount || 0).toFixed(2);
+            document.getElementById("pServiceTotal").innerText = (b.serviceAmount || 0).toFixed(2);
+
+            const adv = b.advance || 0;
+            const bal = Math.max(0, b.grandTotal - adv);
+            document.getElementById("pGrandTotal").innerText = "₹ " + b.grandTotal.toLocaleString('en-IN');
+            document.getElementById("pAdvance").innerText = "₹ " + adv.toLocaleString('en-IN');
+            document.getElementById("pBalance").innerText = "₹ " + bal.toLocaleString('en-IN');
+
+            const printElement = document.getElementById("printArea");
+            
+            // PDF સાફ અને પરફેક્ટ દેખાય તે માટે સ્ટાઇલ સેટ કરવી
+            printElement.classList.remove("hidden");
+            printElement.style.display = "block";  
+            printElement.style.width = "190mm"; // A4 પેજની યોગ્ય પહોળાઈ
+            printElement.style.margin = "0 auto";
+            printElement.style.backgroundColor = "#ffffff";
+
+            const opt = {
+                margin: [5, 5, 5, 5],
+                filename: `Bill_${b.name}_${b.date}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    useCORS: true, 
+                    scrollY: 0,
+                    scrollX: 0,
+                    letterRendering: true
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            setTimeout(() => {
+                html2pdf().set(opt).from(printElement).save().then(() => {
+                    printElement.classList.add("hidden");
+                    printElement.style.display = "none";
+                }).catch((err) => {
+                    console.error("PDF બનાવવામાં ભૂલ આવી:", err);
+                    printElement.classList.add("hidden");
+                    printElement.style.display = "none";
+                });
+            }, 300);
+        }
+
+        // પેમેન્ટ હિસ્ટ્રી જોવા માટેનું ફંક્શન
+        function viewPaymentHistory(id) {
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+
+            const list = b.paymentHistory && b.paymentHistory.length > 0 ? b.paymentHistory : [
+                { date: formatDate(b.date), amount: b.advance || 0, note: "શરૂઆતનું એડવાન્સ" }
+            ];
+
+            let text = `📋 પેમેન્ટ હિસ્ટ્રી - ${b.name}\n`;
+            text += `કુલ બિલ: ₹ ${b.grandTotal}\n-----------------------------------\n`;
+            list.forEach((item, index) => {
+                text += `${index + 1}. તારીખ: ${item.date} | ₹ ${item.amount} (${item.note || 'જમા'})\n`;
+            });
+            text += `-----------------------------------\n`;
+            text += `કુલ જમા રકમ: ₹ ${b.advance || 0}\n`;
+            text += `હવે બાકી રકમ: ₹ ${Math.max(0, b.grandTotal - (b.advance || 0))}`;
+
+            alert(text);
+        }
+
+        // માસિક/વાર્ષિક Excel (CSV) રિપોર્ટ એક્સપોર્ટ ફંક્શન
+        function exportCSV() {
+            if (bookings.length === 0) {
+                alert("કોઈ ઓર્ડર ડેટા ઉપલબ્ધ નથી!");
+                return;
+            }
+
+            let csvContent = "\uFEFF"; // ગુજરાતી ફોન્ટ સપોર્ટ (UTF-8 BOM)
+            csvContent += "તારીખ,સમય,પાર્ટીનું નામ,મોબાઈલ નંબર,સરનામું,માણસો,ડીશ ભાવ,કુલ રકમ,જમા એડવાન્સ,બાકી રકમ,પીરસવા સાથે,મેનુ\n";
+
+            bookings.forEach(b => {
+                const adv = b.advance || 0;
+                const bal = Math.max(0, b.grandTotal - adv);
+                const menuItems = b.menu ? b.menu.join(" | ") : "";
+                const serving = b.serving ? "હા" : "ના";
+
+                const row = [
+                    `"${formatDate(b.date)}"`,
+                    `"${b.time}"`,
+                    `"${b.name}"`,
+                    `"${b.mobile}"`,
+                    `"${b.address.replace(/"/g, '""')}"`,
+                    `"${b.pax}"`,
+                    `"${b.rate}"`,
+                    `"${b.grandTotal}"`,
+                    `"${adv}"`,
+                    `"${bal}"`,
+                    `"${serving}"`,
+                    `"${menuItems.replace(/"/g, '""')}"`
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `Jay_Khodiyar_Catering_Orders_${getFormattedDateString(new Date())}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        // સર્ચ ફીચર
+        function searchOrders() {
+            const term = document.getElementById("searchInput").value.trim().toLowerCase();
+            if (!term) {
+                if (activeSelectedDate) showBookingsForDate(activeSelectedDate);
+                return;
+            }
+
+            const listContainer = document.getElementById("dateBookingsList");
+            const title = document.getElementById("selectedDateTitle");
+            const badge = document.getElementById("dayTotalBadge");
+
+            const results = bookings.filter(b => 
+                (b.name && b.name.toLowerCase().includes(term)) || 
+                (b.mobile && b.mobile.includes(term))
+            );
+
+            title.innerText = `શોધ પરિણામો ("${term}"):`;
+            badge.innerText = `${results.length} મળ્યા`;
+
+            if (results.length === 0) {
+                listContainer.innerHTML = `<p class="text-gray-400 text-sm">કોઈ ઓર્ડર મળ્યો નહીં.</p>`;
+                return;
+            }
+
+            listContainer.innerHTML = "";
+            results.forEach(b => {
+                const item = document.createElement("div");
+                item.className = "p-3 rounded-xl border bg-white shadow-sm cursor-pointer hover:bg-gray-50 mb-2";
+                item.onclick = () => {
+                    const parts = b.date.split('-');
+                    document.getElementById("calYear").value = parseInt(parts[0]);
+                    document.getElementById("calMonth").value = parseInt(parts[1]) - 1;
+                    selectDate(b.date);
+                };
+                item.innerHTML = `
+                    <div class="flex justify-between items-center text-xs font-bold">
+                        <span class="text-red-700 font-black">${b.name} (${formatDate(b.date)} - ${b.time})</span>
+                        <span class="text-gray-900">₹ ${b.grandTotal.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-500 mt-1">મો: ${b.mobile} | સ્થળ: ${b.address}</div>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        // ================= ખર્ચ & નફો-નુકસાન લોજિક =================
+        let expenses = JSON.parse(localStorage.getItem("catering_expenses_v2") || "[]");
+
+        function openExpenseModal() {
+            document.getElementById("expenseModal").classList.remove("hidden");
+            document.getElementById("expDate").value = getFormattedDateString(new Date());
+            togglePaymentFields();
+            renderExpensesTable();
+        }
+
+        function closeExpenseModal() {
+            document.getElementById("expenseModal").classList.add("hidden");
+        }
+
+        function togglePaymentFields() {
+            const mode = document.getElementById("expPaymentMode").value;
+            const container = document.getElementById("expRefContainer");
+            const label = document.getElementById("expRefLabel");
+            const input = document.getElementById("expReferenceNo");
+
+            if (mode === "GPay") {
+                container.classList.remove("hidden");
+                label.innerText = "GPay ટ્રાન્ઝેક્શન / UTR ID *";
+                input.placeholder = "દા.ત. 312548965412";
+            } else if (mode === "ચેક") {
+                container.classList.remove("hidden");
+                label.innerText = "ચેક નંબર *";
+                input.placeholder = "દા.ત. CHQ-445892";
+            } else {
+                container.classList.add("hidden");
+                input.value = "";
+            }
+        }
+
+        function saveExpenseEntry(e) {
+            e.preventDefault();
+            const editId = document.getElementById("editExpId").value;
+            const date = document.getElementById("expDate").value;
+            const title = document.getElementById("expTitle").value.trim();
+            const amount = parseFloat(document.getElementById("expAmount").value) || 0;
+            const mode = document.getElementById("expPaymentMode").value;
+            const ref = document.getElementById("expReferenceNo").value.trim();
+            const note = document.getElementById("expNote").value.trim();
+
+            if (amount <= 0) {
+                alert("કૃપા કરીને સાચી રકમ દાખલ કરો!");
+                return;
+            }
+
+            if (editId) {
+                const idx = expenses.findIndex(x => x.id === editId);
+                if (idx !== -1) {
+                    expenses[idx] = {
+                        ...expenses[idx],
+                        date,
+                        title,
+                        amount,
+                        mode,
+                        reference: ref,
+                        note
+                    };
+                    alert("ખર્ચની વિગત સફળતાપૂર્વક સુધારી લેવાઈ છે!");
+                }
+            } else {
+                const newExp = {
+                    id: "EXP-" + Date.now().toString(),
+                    date,
+                    title,
+                    amount,
+                    mode,
+                    reference: ref,
+                    note
+                };
+                expenses.unshift(newExp);
+                alert("ખર્ચની એન્ટ્રી સેવ થઈ ગઈ!");
+            }
+
+            saveExpensesToStorage();
+            resetExpenseForm();
+            renderExpensesTable();
+        }
+
+        function editExpense(id) {
+            const item = expenses.find(x => x.id === id);
+            if (!item) return;
+
+            document.getElementById("editExpId").value = item.id;
+            document.getElementById("expDate").value = item.date;
+            document.getElementById("expTitle").value = item.title;
+            document.getElementById("expAmount").value = item.amount;
+            document.getElementById("expPaymentMode").value = item.mode;
+            togglePaymentFields();
+            document.getElementById("expReferenceNo").value = item.reference || "";
+            document.getElementById("expNote").value = item.note || "";
+
+            document.getElementById("expFormHeading").innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600 mr-1"></i> ખર્ચ સુધારો`;
+            document.getElementById("expSubmitBtn").innerHTML = `<i class="fa-solid fa-rotate mr-1"></i> સુધારો સેવ કરો (Update)`;
+            document.getElementById("expSubmitBtn").className = "bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow";
+            document.getElementById("cancelExpEditBtn").classList.remove("hidden");
+
+            document.getElementById("expenseForm").scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetExpenseForm() {
+            document.getElementById("editExpId").value = "";
+            document.getElementById("expTitle").value = "";
+            document.getElementById("expAmount").value = "";
+            document.getElementById("expReferenceNo").value = "";
+            document.getElementById("expNote").value = "";
+            document.getElementById("expPaymentMode").value = "રોકડ";
+            document.getElementById("expDate").value = getFormattedDateString(new Date());
+            togglePaymentFields();
+
+            document.getElementById("expFormHeading").innerHTML = `<i class="fa-solid fa-plus-circle text-amber-600"></i> નવો ખર્ચ ઉમેરો`;
+            document.getElementById("expSubmitBtn").innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> ખર્ચ સેવ કરો`;
+            document.getElementById("expSubmitBtn").className = "bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow";
+            document.getElementById("cancelExpEditBtn").classList.add("hidden");
+        }
+
+        function saveExpensesToStorage() {
+            localStorage.setItem("catering_expenses_v2", JSON.stringify(expenses));
+            // ખર્ચની વિગતો Firebase માં લાઈવ સેવ થશે
+            if (useFirebase && expRef) {
+                expRef.set(expenses);
+            }
+        }
+
+        function deleteExpense(id) {
+            if (confirm("શું તમે આ ખર્ચની એન્ટ્રી ડિલીટ કરવા માંગો છો?")) {
+                expenses = expenses.filter(x => x.id !== id);
+                saveExpensesToStorage();
+                renderExpensesTable();
+            }
+        }
+
+        function clearExpenseFilters() {
+            document.getElementById("expSearchInput").value = "";
+            document.getElementById("expFilterFrom").value = "";
+            document.getElementById("expFilterTo").value = "";
+            renderExpensesTable();
+        }
+
+        function getFilteredExpenses() {
+            const search = document.getElementById("expSearchInput") ? document.getElementById("expSearchInput").value.trim().toLowerCase() : "";
+            const from = document.getElementById("expFilterFrom") ? document.getElementById("expFilterFrom").value : "";
+            const to = document.getElementById("expFilterTo") ? document.getElementById("expFilterTo").value : "";
+
+            return expenses.filter(x => {
+                const matchSearch = !search || 
+                    x.title.toLowerCase().includes(search) || 
+                    (x.note && x.note.toLowerCase().includes(search)) || 
+                    (x.reference && x.reference.toLowerCase().includes(search)) ||
+                    x.mode.toLowerCase().includes(search);
+
+                const matchDate = (!from || x.date >= from) && (!to || x.date <= to);
+                return matchSearch && matchDate;
+            });
+        }
+
+        function renderExpensesTable() {
+            const list = getFilteredExpenses();
+            const tbody = document.getElementById("expensesTableBody");
+            if (!tbody) return;
+
+            tbody.innerHTML = "";
+
+            let totalExp = 0;
+            list.forEach(item => {
+                totalExp += item.amount;
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-50 border-b";
+                tr.innerHTML = `
+                    <td class="p-2 border">${formatDate(item.date)}</td>
+                    <td class="p-2 border font-bold text-gray-900">${item.title}</td>
+                    <td class="p-2 border"><span class="bg-gray-200 text-gray-800 px-1.5 py-0.5 rounded text-[10px]">${item.mode}</span></td>
+                    <td class="p-2 border text-gray-700">${item.reference || '-'}</td>
+                    <td class="p-2 border text-gray-500 text-[11px]">${item.note || '-'}</td>
+                    <td class="p-2 border text-right font-black text-red-600">₹ ${item.amount.toLocaleString('en-IN')}</td>  
+                    <td class="p-2 border text-center whitespace-nowrap">
+                        <button onclick="editExpense('${item.id}')" title="સુધારો કરો" class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-0.5 rounded text-[11px] mr-1">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="printExpenseReceipt('${item.id}')" title="વાઉચર પ્રિન્ટ" class="bg-blue-600 text-white px-2 py-0.5 rounded text-[11px] mr-1">
+                            <i class="fa-solid fa-print"></i>
+                        </button>
+                        <button onclick="deleteExpense('${item.id}')" title="ડિલીટ" class="bg-red-600 text-white px-2 py-0.5 rounded text-[11px]">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">કોઈ ખર્ચ મળ્યો નથી.</td></tr>`;
+            }
+
+            // નફો-નુકસાન સારાંશ અપડેટ
+            let totalIncome = 0;
+            const from = document.getElementById("expFilterFrom") ? document.getElementById("expFilterFrom").value : "";
+            const to = document.getElementById("expFilterTo") ? document.getElementById("expFilterTo").value : "";
+
+            bookings.forEach(b => {
+                const matchDate = (!from || b.date >= from) && (!to || b.date <= to);
+                if (matchDate) {
+                    totalIncome += (b.advance || 0);
+                }
+            });
+
+            const netDiff = totalIncome - totalExp;
+
+            document.getElementById("statTotalIncome").innerText = "₹ " + totalIncome.toLocaleString('en-IN');
+            document.getElementById("statTotalExpense").innerText = "₹ " + totalExp.toLocaleString('en-IN');
+
+            const pBox = document.getElementById("statProfitLossBox");
+            const pTitle = document.getElementById("statPLTitle");
+            const pVal = document.getElementById("statNetProfitLoss");
+
+            if (netDiff >= 0) {
+                pBox.className = "p-3 rounded-xl border-2 bg-emerald-50 border-emerald-600 text-emerald-900";
+                pTitle.innerText = "ચોખ્ખો નફો (Profit)";
+                pVal.className = "text-lg md:text-xl font-black text-emerald-700";
+                pVal.innerText = "+ ₹ " + netDiff.toLocaleString('en-IN');
+            } else {    
+                 pBox.className = "p-3 rounded-xl border-2 bg-rose-50 border-rose-600 text-rose-900";
+                pTitle.innerText = "ચોખ્ખું નુકસાન (Loss)";
+                pVal.className = "text-lg md:text-xl font-black text-rose-700";
+                pVal.innerText = "- ₹ " + Math.abs(netDiff).toLocaleString('en-IN');
+            }
+        }
+
+        // વ્યક્તિગત ખર્ચ વાઉચર પ્રિન્ટ (રિલોડ વગર - ૧૦૦% સેફ)
+        function printExpenseReceipt(id) {
+            const exp = expenses.find(x => x.id === id);
+            if (!exp) return;
+
+            document.getElementById("vId").innerText = exp.id;
+            document.getElementById("vDate").innerText = formatDate(exp.date);
+            document.getElementById("vTitle").innerText = exp.title;
+            document.getElementById("vMode").innerText = exp.mode;
+            document.getElementById("vAmount").innerText = "₹ " + exp.amount.toLocaleString('en-IN');
+            document.getElementById("vNote").innerText = exp.note || "કોઈ નોંધ નથી";
+
+            const refRow = document.getElementById("vRefRow");
+            if (exp.reference) {
+                refRow.style.display = "block";
+                document.getElementById("vRef").innerText = exp.reference;
+            } else {
+                refRow.style.display = "none";
+            }
+
+            document.body.classList.add("printing-voucher");
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove("printing-voucher");
+            }, 500);
+        }
+
+        // સંપૂર્ણ આવક-જાવક અને નફો-નુકસાન હિસાબ પ્રિન્ટ (રિલોડ વગર - ૧૦૦% સેફ)
+        function printProfitLossReport() {
+            const from = document.getElementById("expFilterFrom").value;
+            const to = document.getElementById("expFilterTo").value;
+            const filteredExp = getFilteredExpenses();
+
+            let totalExp = 0;
+            const expListDiv = document.getElementById("plExpenseList");
+            expListDiv.innerHTML = "";
+            filteredExp.forEach(e => {
+                totalExp += e.amount;   
+                expListDiv.innerHTML += `
+                    <div class="flex justify-between border-b border-gray-200 pb-0.5 text-red-700">
+                        <span>${formatDate(e.date)}: ${e.title} (${e.mode})</span>
+                        <span class="font-black text-red-700">₹ ${e.amount.toLocaleString('en-IN')}</span>
+                    </div>
+                `;
+            });
+
+
+            let totalIncome = 0;
+            const incListDiv = document.getElementById("plIncomeList");
+            incListDiv.innerHTML = "";
+            bookings.filter(b => (!from || b.date >= from) && (!to || b.date <= to)).forEach(b => {
+                const adv = b.advance || 0;
+                totalIncome += adv;
+                incListDiv.innerHTML += `
+                    <div class="flex justify-between border-b border-gray-200 pb-0.5">
+                        <span>${formatDate(b.date)}: ${b.name} (${b.time})</span>
+                        <span class="font-bold text-green-700">₹ ${adv.toLocaleString('en-IN')}</span>
+                    </div>
+                `;
+            });
+
+            const netDiff = totalIncome - totalExp;
+
+            document.getElementById("plIncomeTotalBadge").innerText = "₹ " + totalIncome.toLocaleString('en-IN');
+            document.getElementById("plExpenseTotalBadge").innerText = "₹ " + totalExp.toLocaleString('en-IN');
+            document.getElementById("plDateRange").innerText = `સમયગાળો: ${from ? formatDate(from) : 'શરૂઆત'} થી ${to ? formatDate(to) : 'આજ સુધી'}`;
+            document.getElementById("plPrintToday").innerText = formatDate(getFormattedDateString(new Date()));
+
+            const summaryBox = document.getElementById("plPrintSummaryBox"); 
+            if (netDiff >= 0) {
+                summaryBox.className = "border-2 border-green-600 bg-green-50 p-3 rounded-lg text-center font-black text-base my-4";
+                summaryBox.innerHTML = `
+                    <div class="mb-1 text-sm md:text-base">
+                        <span style="color: #15803d;" class="text-green-700 font-black">કુલ આવક: ₹ ${totalIncome.toLocaleString('en-IN')}</span> 
+                        <span class="mx-2 text-gray-400">|</span> 
+                        <span style="color: #dc2626;" class="text-red-600 font-black">કુલ ખર્ચ: ₹ ${totalExp.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div class="text-xl font-black pt-1.5 mt-1 border-t border-green-300" style="color: #15803d;">
+                        ચોખ્ખો નફો (Profit): ₹ ${netDiff.toLocaleString('en-IN')}
+                    </div>
+                `;
+            } else {
+                summaryBox.className = "border-2 border-red-600 bg-red-50 p-3 rounded-lg text-center font-black text-base my-4";
+                summaryBox.innerHTML = `
+                    <div class="mb-1 text-sm md:text-base">
+                        <span style="color: #15803d;" class="text-green-700 font-black">કુલ આવક: ₹ ${totalIncome.toLocaleString('en-IN')}</span> 
+                        <span class="mx-2 text-gray-400">|</span> 
+                        <span style="color: #dc2626;" class="text-red-600 font-black">કુલ ખર્ચ: ₹ ${totalExp.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div class="text-xl font-black pt-1.5 mt-1 border-t border-red-300" style="color: #dc2626;">
+                        ચોખ્ખું નુકસાન (Loss): ₹ ${Math.abs(netDiff).toLocaleString('en-IN')}
+                    </div>
+                `;
+            }
+
+            document.body.classList.add("printing-pl");
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove("printing-pl");
+            }, 500);
+        }
+
+        // ================= બેકઅપ અને રીસ્ટોર (ઓર્ડર + ખર્ચ બંને સાથે) =================
+        function exportData() {
+            const fullBackup = {
+                bookings: bookings,
+                expenses: expenses,
+                exportDate: new Date().toISOString()
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullBackup, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `Khodiyar_Catering_Full_Backup_${getFormattedDateString(new Date())}.json`);
+            dlAnchor.click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    
+                    // જો જૂનો બેકઅપ હોય (માત્ર એરે) અથવા નવો બેકઅપ હોય (bookings + expenses ઓબ્જેક્ટ)
+                    if (Array.isArray(imported)) {
+                        bookings = imported;
+                    } else if (imported.bookings && Array.isArray(imported.bookings)) {
+                        bookings = imported.bookings;
+                        if (imported.expenses && Array.isArray(imported.expenses)) {
+                            expenses = imported.expenses;
+                            saveExpensesToStorage();
+                        }
+                    } else {
+                        alert("ખોટી ફાઈલ ફોર્મેટ છે!");
+                        return;
+                    }
+
+                    saveBookings();
+                    generateCalendar();
+                    alert("તમામ બુકિંગ અને ખર્ચ ડેટા સફળતાપૂર્વક રિસ્ટોર થઈ ગયો છે!");
+                } catch(err) {
+                    alert("ફાઈલ વાંચવામાં ભૂલ આવી: " + err.message);
+                } finally {
+                    event.target.value = ""; // ફાઈલ ઇનપુટ રીસેટ થશે જેથી ગમે ત્યારે ફરી ફાઈલ પસંદ કરી શકાય
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
